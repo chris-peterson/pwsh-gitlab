@@ -21,10 +21,10 @@ Thanks for your interest in contributing! This document outlines how to set up y
 
 We use [just](https://just.systems) as a task runner.
 
-The default task is to run everything
+Run bare `just` to list the recipes. To run everything:
 
 ```sh
-just
+just all
 ```
 
 <img src="https://media1.tenor.com/m/wSGnuU9TOFgAAAAC/all-the-things-hyperbole-and-a-half.gif" width=256 />
