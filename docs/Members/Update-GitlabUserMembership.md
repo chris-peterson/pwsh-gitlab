@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Update-GitlabUserMembership
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 01/02/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Update-GitlabUserMembership
 ---
@@ -235,7 +235,8 @@ This cmdlet supports ShouldProcess. Use -WhatIf to see what changes would be mad
 
 ## RELATED LINKS
 
-- [GitLab Members API - Edit a member](https://docs.gitlab.com/ee/api/members.html#edit-a-member-of-a-group-or-project)
+- [GitLab Group Members API - Update a group member](https://docs.gitlab.com/api/group_members/#update-a-group-member)
+- [GitLab Project Members API - Update a member of a project](https://docs.gitlab.com/api/project_members/#update-a-member-of-a-project)
 - [Get-GitlabUserMembership](Get-GitlabUserMembership.md)
 - [Add-GitlabUserMembership](Add-GitlabUserMembership.md)
 - [Remove-GitlabUserMembership](Remove-GitlabUserMembership.md)

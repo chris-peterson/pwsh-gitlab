@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Remove-GitlabProjectMember
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 02/26/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Remove-GitlabProjectMember
 ---
@@ -187,7 +187,7 @@ This cmdlet supports ShouldProcess with High confirmation impact. Use -WhatIf to
 
 ## RELATED LINKS
 
-- [GitLab Members API - Remove a member](https://docs.gitlab.com/ee/api/members.html#remove-a-member-from-a-group-or-project)
+- [GitLab Project Members API - Remove a direct member of a project](https://docs.gitlab.com/api/project_members/#remove-a-direct-member-of-a-project)
 - [Get-GitlabProjectMember](Get-GitlabProjectMember.md)
 - [Add-GitlabProjectMember](Add-GitlabProjectMember.md)
 - [Set-GitlabProjectMember](Set-GitlabProjectMember.md)

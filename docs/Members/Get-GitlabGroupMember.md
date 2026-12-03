@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Get-GitlabGroupMember
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 02/26/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Get-GitlabGroupMember
 ---
@@ -234,7 +234,7 @@ Requires authentication to a GitLab instance.
 
 ## RELATED LINKS
 
-- [GitLab Members API](https://docs.gitlab.com/ee/api/members.html)
+- [GitLab Group Members API](https://docs.gitlab.com/api/group_members/)
 - [Add-GitlabGroupMember](Add-GitlabGroupMember.md)
 - [Set-GitlabGroupMember](Set-GitlabGroupMember.md)
 - [Remove-GitlabGroupMember](Remove-GitlabGroupMember.md)

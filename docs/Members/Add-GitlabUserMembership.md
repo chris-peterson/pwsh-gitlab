@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Add-GitlabUserMembership
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 01/02/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Add-GitlabUserMembership
 ---
@@ -207,7 +207,7 @@ This cmdlet supports ShouldProcess. Use -WhatIf to see what changes would be mad
 
 ## RELATED LINKS
 
-- [GitLab Members API - Add a member](https://docs.gitlab.com/ee/api/members.html#add-a-member-to-a-group-or-project)
+- [GitLab Group Members API - Add a group member](https://docs.gitlab.com/api/group_members/#add-a-group-member)
 - [Get-GitlabUserMembership](Get-GitlabUserMembership.md)
 - [Remove-GitlabUserMembership](Remove-GitlabUserMembership.md)
 - [Update-GitlabUserMembership](Update-GitlabUserMembership.md)

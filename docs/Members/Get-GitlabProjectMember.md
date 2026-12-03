@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Get-GitlabProjectMember
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 02/26/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Get-GitlabProjectMember
 ---
@@ -214,7 +214,7 @@ Requires authentication to a GitLab instance.
 
 ## RELATED LINKS
 
-- [GitLab Members API](https://docs.gitlab.com/ee/api/members.html)
+- [GitLab Project Members API](https://docs.gitlab.com/api/project_members/)
 - [Add-GitlabProjectMember](Add-GitlabProjectMember.md)
 - [Set-GitlabProjectMember](Set-GitlabProjectMember.md)
 - [Remove-GitlabProjectMember](Remove-GitlabProjectMember.md)

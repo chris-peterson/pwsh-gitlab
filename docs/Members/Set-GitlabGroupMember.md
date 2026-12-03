@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Set-GitlabGroupMember
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 10/13/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Set-GitlabGroupMember
 ---
@@ -210,7 +210,7 @@ This cmdlet supports ShouldProcess. Use -WhatIf to see what changes would be mad
 
 ## RELATED LINKS
 
-- [GitLab Members API](https://docs.gitlab.com/ee/api/members.html)
+- [GitLab Group Members API](https://docs.gitlab.com/api/group_members/)
 - [Get-GitlabGroupMember](Get-GitlabGroupMember.md)
 - [Add-GitlabGroupMember](Add-GitlabGroupMember.md)
 - [Remove-GitlabGroupMember](Remove-GitlabGroupMember.md)

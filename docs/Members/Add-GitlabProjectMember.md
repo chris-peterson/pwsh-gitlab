@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Add-GitlabProjectMember
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 02/26/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Add-GitlabProjectMember
 ---
@@ -204,7 +204,7 @@ This cmdlet supports ShouldProcess. Use -WhatIf to see what changes would be mad
 
 ## RELATED LINKS
 
-- [GitLab Members API - Add a member](https://docs.gitlab.com/ee/api/members.html#add-a-member-to-a-group-or-project)
+- [GitLab Project Members API - Add a member to a project](https://docs.gitlab.com/api/project_members/#add-a-member-to-a-project)
 - [Get-GitlabProjectMember](Get-GitlabProjectMember.md)
 - [Set-GitlabProjectMember](Set-GitlabProjectMember.md)
 - [Remove-GitlabProjectMember](Remove-GitlabProjectMember.md)

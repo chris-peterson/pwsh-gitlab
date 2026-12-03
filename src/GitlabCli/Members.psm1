@@ -1,4 +1,4 @@
-# https://docs.gitlab.com/ee/api/members.html#valid-access-levels
+# https://docs.gitlab.com/user/permissions/#default-roles
 function Get-GitlabMemberAccessLevel {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
@@ -90,9 +90,9 @@ function Get-GitlabGroupMember {
         $User = Get-GitlabUser -UserId $UserId
     }
 
-    # https://docs.gitlab.com/api/members/#list-all-members-of-a-group-or-project-including-inherited-and-invited-members
-    # https://docs.gitlab.com/ee/api/members.html#list-all-members-of-a-group-or-project
-    # https://docs.gitlab.com/api/members/#get-a-member-of-a-group-or-project
+    # https://docs.gitlab.com/api/group_members/#list-all-group-members-including-inherited-and-invited-members
+    # https://docs.gitlab.com/api/group_members/#list-all-group-members
+    # https://docs.gitlab.com/api/group_members/#retrieve-a-group-member
     $Members = $IncludeInherited ? "members/all" : "members"
     $Resource = $User ?"groups/$($Group.Id)/$Members/$($User.Id)" : "groups/$($Group.Id)/$Members"
 
@@ -149,7 +149,7 @@ function Set-GitlabGroupMember {
             Write-Verbose "'$($Existing.Username)' is already '$AccessLevel' in group '$GroupId'"
             $Existing
         } elseif ($Existing) {
-            # https://docs.gitlab.com/ee/api/members.html#edit-a-member-of-a-group-or-project
+            # https://docs.gitlab.com/api/group_members/#update-a-group-member
             $Request = @{
                 HttpMethod = 'PUT'
                 Path       = "groups/$($Existing.GroupId)/members/$($Existing.Id)"
@@ -194,7 +194,7 @@ function Add-GitlabGroupMember {
     $GroupId = Resolve-GitlabGroupId $GroupId
 
     if ($PSCmdlet.ShouldProcess("group $GroupId", "grant $($User.Username) '$AccessLevel'")) {
-        # https://docs.gitlab.com/ee/api/members.html#add-a-member-to-a-group-or-project
+        # https://docs.gitlab.com/api/group_members/#add-a-group-member
         $Request = @{
             HttpMethod = 'POST'
             Path       = "groups/$GroupId/members"
@@ -230,7 +230,7 @@ function Remove-GitlabGroupMember {
 
     if ($PSCmdlet.ShouldProcess($GroupId, "remove $($User.Username)'s group membership")) {
         try {
-            # https://docs.gitlab.com/ee/api/members.html#remove-a-member-from-a-group-or-project
+            # https://docs.gitlab.com/api/group_members/#remove-a-group-member
             Invoke-GitlabApi DELETE "groups/$(Resolve-GitlabGroupId $GroupId)/members/$($User.Id)" | Out-Null
             Write-Host "Removed $($User.Username) from $GroupId"
         }
@@ -278,9 +278,9 @@ function Get-GitlabProjectMember {
         $User = Get-GitlabUser -UserId $UserId
     }
 
-    # https://docs.gitlab.com/api/members/#list-all-members-of-a-group-or-project-including-inherited-and-invited-members
-    # https://docs.gitlab.com/ee/api/members.html#list-all-members-of-a-group-or-project
-    # https://docs.gitlab.com/api/members/#get-a-member-of-a-group-or-project
+    # https://docs.gitlab.com/api/project_members/#list-all-members-of-a-project
+    # https://docs.gitlab.com/api/project_members/#list-all-direct-members-of-a-project
+    # https://docs.gitlab.com/api/project_members/#retrieve-a-direct-member-of-a-project
     $Members = $IncludeInherited ? "members/all" : "members"
     $Resource = $User ? "projects/$ProjectId/$Members/$($User.Id)" : "projects/$ProjectId/$Members"
 
@@ -332,7 +332,7 @@ function Set-GitlabProjectMember {
             Write-Verbose "'$($Existing.Username)' is already '$AccessLevel' in '$ProjectId'"
             $Existing
         } elseif ($Existing) {
-            # https://docs.gitlab.com/ee/api/members.html#edit-a-member-of-a-group-or-project
+            # https://docs.gitlab.com/api/project_members/#update-a-member-of-a-project
             $Request = @{
                 HttpMethod = 'PUT'
                 Path       = "projects/$($Existing.ProjectId)/members/$($Existing.Id)"
@@ -378,7 +378,7 @@ function Add-GitlabProjectMember {
     $ProjectId = Resolve-GitlabProjectId $ProjectId
 
     $Request = @{
-        # https://docs.gitlab.com/ee/api/members.html#add-a-member-to-a-group-or-project
+        # https://docs.gitlab.com/api/project_members/#add-a-member-to-a-project
         HttpMethod = 'POST'
         Path       = "projects/$ProjectId/members"
         Body       = @{
@@ -392,7 +392,7 @@ function Add-GitlabProjectMember {
     }
 }
 
-# https://docs.gitlab.com/ee/api/members.html#remove-a-member-from-a-group-or-project
+# https://docs.gitlab.com/api/project_members/#remove-a-direct-member-of-a-project
 function Remove-GitlabProjectMember {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact='High')]
     [OutputType([void])]
@@ -542,7 +542,7 @@ function Add-GitlabUserMembership {
     $User = Get-GitlabUser -UserId $Username
 
     if ($PSCmdlet.ShouldProcess("group $GroupId", "add $($User.Username) to group")) {
-        # https://docs.gitlab.com/ee/api/members.html#add-a-member-to-a-group-or-project
+        # https://docs.gitlab.com/api/group_members/#add-a-group-member
         Invoke-GitlabApi POST "groups/$GroupId/members" @{
             user_id = $User.Id
             access_level = Get-GitlabMemberAccessLevel $AccessLevel
@@ -550,7 +550,8 @@ function Add-GitlabUserMembership {
     }
 }
 
-# https://docs.gitlab.com/ee/api/members.html#edit-a-member-of-a-group-or-project
+# https://docs.gitlab.com/api/group_members/#update-a-group-member
+# https://docs.gitlab.com/api/project_members/#update-a-member-of-a-project
 function Update-GitlabUserMembership {
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName='Group')]
     [OutputType('Gitlab.Member')]

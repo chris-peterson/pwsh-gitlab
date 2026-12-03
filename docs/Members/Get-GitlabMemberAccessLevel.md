@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Members/Get-GitlabMemberAccessLevel
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 01/02/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Get-GitlabMemberAccessLevel
 ---
@@ -95,6 +95,6 @@ This cmdlet is primarily used internally by other member management cmdlets.
 
 ## RELATED LINKS
 
-- [GitLab Members API - Valid Access Levels](https://docs.gitlab.com/ee/api/members.html#valid-access-levels)
+- [GitLab roles and permissions - Default roles](https://docs.gitlab.com/user/permissions/#default-roles)
 - [Add-GitlabGroupMember](Add-GitlabGroupMember.md)
 - [Add-GitlabProjectMember](Add-GitlabProjectMember.md)
