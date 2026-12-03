@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Projects/Add-GitlabProjectTopic
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 02/26/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Add-GitlabProjectTopic
 ---
@@ -29,6 +29,8 @@ Add-GitlabProjectTopic [-Topic] <string[]> [-ProjectId <string>] [-WhatIf] [-Con
 ## DESCRIPTION
 
 Adds topics (tags) to a GitLab project. Topics help categorize projects and make them discoverable. Existing topics are preserved and only new topics are added.
+
+GitLab matches topic names case-insensitively, so a topic that differs from one the project already has only by case is skipped with a warning. Adding a topic that exists elsewhere on the instance with different case links that existing topic, also with a warning. To change a topic's case, rename it with `Update-GitlabTopic`.
 
 ## EXAMPLES
 

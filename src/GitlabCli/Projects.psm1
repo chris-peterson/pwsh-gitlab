@@ -918,16 +918,35 @@ function Add-GitlabProjectTopic {
     )
 
     $Project        = Get-GitlabProject $ProjectId
-    $ExistingTopics = @($Project.Topics)
-    $NewTopics      = $ExistingTopics + $Topic | Select-Object -Unique
+    $ExistingTopics = @($Project.Topics | Where-Object { $_ })
 
-    if ($NewTopics.Count -eq $ExistingTopics.Count) {
+    # GitLab matches topic names case-insensitively, so compare with -eq / -contains (not their case-sensitive forms)
+    $NewTopics = @()
+    foreach ($Requested in $Topic) {
+        $Existing = $ExistingTopics | Where-Object { $_ -eq $Requested } | Select-Object -First 1
+        if ($Existing) {
+            if ($Existing -cne $Requested) {
+                Write-Warning "$($Project.PathWithNamespace) already has topic '$Existing'; GitLab ignores a change in case alone. Use Update-GitlabTopic to rename the topic."
+            }
+        } elseif ($NewTopics -notcontains $Requested) {
+            $NewTopics += $Requested
+        }
+    }
+
+    if (-not $NewTopics) {
         Write-Verbose "No new topics to add to $($Project.PathWithNamespace)"
         return
     }
 
-    if ($PSCmdlet.ShouldProcess("$($Project.PathWithNamespace)", "add topic ($($Topic -join ', '))")) {
-        Update-GitlabProject -ProjectId $Project.Id -Topics $NewTopics
+    if ($PSCmdlet.ShouldProcess("$($Project.PathWithNamespace)", "add topic ($($NewTopics -join ', '))")) {
+        $Updated = Update-GitlabProject -ProjectId $Project.Id -Topics ($ExistingTopics + $NewTopics)
+        foreach ($Requested in $NewTopics) {
+            $Linked = @($Updated.Topics) | Where-Object { $_ -eq $Requested } | Select-Object -First 1
+            if ($Linked -and $Linked -cne $Requested) {
+                Write-Warning "GitLab added the existing topic '$Linked' to $($Project.PathWithNamespace) in place of '$Requested'. Use Update-GitlabTopic to rename the topic."
+            }
+        }
+        $Updated
     }
 }
 
@@ -945,8 +964,9 @@ function Remove-GitlabProjectTopic {
     )
 
     $Project        = Get-GitlabProject $ProjectId
-    $ExistingTopics = @($Project.Topics)
-    $NewTopics      = $ExistingTopics | Where-Object { $Topic -notcontains $_ } | Select-Object -Unique
+    $ExistingTopics = @($Project.Topics | Where-Object { $_ })
+    # -notcontains is case-insensitive, matching how GitLab identifies topics
+    $NewTopics      = @($ExistingTopics | Where-Object { $Topic -notcontains $_ })
 
     if ($NewTopics.Count -eq $ExistingTopics.Count) {
         Write-Verbose "No topics to remove from $($Project.PathWithNamespace)"

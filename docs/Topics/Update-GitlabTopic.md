@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Topics/Update-GitlabTopic
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 01/02/2026
+ms.date: 12/03/2026
 PlatyPS schema version: 2024-05-01
 title: Update-GitlabTopic
 ---
@@ -55,6 +55,14 @@ Update-GitlabTopic -TopicId 42 -Name "new-name" -Title "New Title"
 ```
 
 Renames a topic and updates its title.
+
+### Example 4: Change the case of a topic name
+
+```powershell
+Update-GitlabTopic -TopicId 216 -Name 'rfc-app-pricing service' -Title 'rfc-app-pricing service'
+```
+
+GitLab matches topic names case-insensitively, so setting a project's topics with different case keeps the existing topic. Renaming the topic itself changes its case on every project that has it. Requires administrator access.
 
 ## PARAMETERS
 

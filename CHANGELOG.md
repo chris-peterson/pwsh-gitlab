@@ -4,6 +4,9 @@ All notable changes to GitlabCli are recorded here, newest first.
 
 ## [Unreleased]
 
+### Changes
+- `Add-GitlabProjectTopic` compares topic names case-insensitively, as GitLab does. It warns instead of sending a request when a topic differs from one the project has only by case, and warns when GitLab links an existing topic whose case differs from the one requested. In both cases the fix is to rename the topic with `Update-GitlabTopic`.
+
 ## [1.175.0] - 2026-11-20
 
 ### Changes
