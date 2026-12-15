@@ -575,6 +575,10 @@ function Get-GitlabProjectVariable {
         $Key,
 
         [Parameter()]
+        [string]
+        $EnvironmentScope,
+
+        [Parameter()]
         [uint]
         $MaxPages,
 
@@ -592,20 +596,27 @@ function Get-GitlabProjectVariable {
     $ProjectId = Resolve-GitlabProjectId $ProjectId
 
     if ($Key) {
+        $Query = @{}
+        if ($EnvironmentScope) {
+            $Query['filter[environment_scope]'] = $EnvironmentScope
+        }
         try {
-            # https://docs.gitlab.com/ee/api/project_level_variables.html#get-a-single-variable
-            Invoke-GitlabApi GET "projects/$ProjectId/variables/$Key" | New-GitlabObject 'Gitlab.Variable'
+            # https://docs.gitlab.com/api/project_level_variables/#retrieve-a-single-variable
+            Invoke-GitlabApi GET "projects/$ProjectId/variables/$Key" -Query $Query | New-GitlabObject 'Gitlab.Variable'
         }
         catch {
             if (-not (Test-GitlabNotFound $_)) {
                 throw
             }
-            Write-Error -Message "Variable '$Key' not found in project $ProjectId" -Category ObjectNotFound -TargetObject $Key
+            $Scope = $EnvironmentScope ? " (environment scope '$EnvironmentScope')" : ''
+            Write-Error -Message "Variable '$Key'$Scope not found in project $ProjectId" -Category ObjectNotFound -TargetObject $Key
         }
     }
     else {
-        # https://docs.gitlab.com/ee/api/project_level_variables.html#list-project-variables
-        Invoke-GitlabApi GET "projects/$ProjectId/variables" -MaxPages $MaxPages | New-GitlabObject 'Gitlab.Variable'
+        # https://docs.gitlab.com/api/project_level_variables/#list-project-variables
+        Invoke-GitlabApi GET "projects/$ProjectId/variables" -MaxPages $MaxPages |
+            New-GitlabObject 'Gitlab.Variable' |
+            Where-Object { -not $EnvironmentScope -or $_.EnvironmentScope -eq $EnvironmentScope }
     }
 }
 
@@ -635,6 +646,18 @@ function Set-GitlabProjectVariable {
         [Parameter(ValueFromPipelineByPropertyName)]
         $Mask,
 
+        [switch]
+        [Parameter(ValueFromPipelineByPropertyName)]
+        $Hidden,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string]
+        $EnvironmentScope,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string]
+        $Description,
+
         [TrueOrFalse()][bool]
         [Parameter(ValueFromPipelineByPropertyName)]
         $ExpandVariables = $true,
@@ -653,6 +676,9 @@ function Set-GitlabProjectVariable {
         if ([string]::IsNullOrEmpty($Value) -and -not $WhatIfPreference) {
             throw "Value for project variable '$Key' is empty"
         }
+        if ($Hidden -and $PSBoundParameters.ContainsKey('Mask') -and -not $Mask) {
+            throw "Project variable '$Key' can't be hidden without being masked"
+        }
 
         if ($NoExpand) {
             $ExpandVariables = $false
@@ -668,33 +694,76 @@ function Set-GitlabProjectVariable {
         if ($PSBoundParameters.ContainsKey('Mask')) {
             $Request.masked = $Mask
         }
+        if ($PSBoundParameters.ContainsKey('Description')) {
+            $Request.description = $Description
+        }
+        $ScopeFilter = @{}
+        if ($EnvironmentScope) {
+            $ScopeFilter['filter[environment_scope]'] = $EnvironmentScope
+        }
 
         $Project = Get-GitlabProject $ProjectId
 
-        $ExistingVariable = Get-GitlabProjectVariable -ProjectId $Project.Id -Key $Key -ErrorAction SilentlyContinue
+        $ExistingVariable = Get-GitlabProjectVariable -ProjectId $Project.Id -Key $Key -EnvironmentScope $EnvironmentScope -ErrorAction SilentlyContinue
         $IsExistingVariable = [bool]$ExistingVariable
         if ($IsExistingVariable -and $ExistingVariable.Masked -and -not $PSBoundParameters.ContainsKey('Mask')) {
             # preserve the variable's masked flag on update
             $Request.masked = $true
         }
 
+        # GitLab sets hidden only when it creates a variable, so changing it means recreating the variable
+        $IsRecreate = $IsExistingVariable -and $PSBoundParameters.ContainsKey('Hidden') -and [bool]$ExistingVariable.Hidden -ne [bool]$Hidden
+        if ($IsRecreate) {
+            # keep what the caller didn't set
+            if (-not $Request.ContainsKey('protected')) {
+                $Request.protected = [bool]$ExistingVariable.Protected
+            }
+            if (-not $Request.ContainsKey('description') -and $ExistingVariable.Description) {
+                $Request.description = $ExistingVariable.Description
+            }
+            if ($ExistingVariable.VariableType) {
+                $Request.variable_type = $ExistingVariable.VariableType
+            }
+        }
+        if (-not $IsExistingVariable -or $IsRecreate) {
+            if ($Hidden) {
+                $Request.masked_and_hidden = $true
+                $Request.masked = $true
+            }
+            $Scope = $EnvironmentScope ? $EnvironmentScope : $ExistingVariable.EnvironmentScope
+            if ($Scope) {
+                $Request.environment_scope = $Scope
+            }
+        }
+
         # the update path carries the key too, so redaction can see it
         $Request.key = $Key
 
-        if ($PSCmdlet.ShouldProcess("$($Project.PathWithNamespace)", "set $($IsExistingVariable ? 'existing' : 'new') project variable ($Key) $($Request | ConvertTo-GitlabLogText)")) {
-            if ($IsExistingVariable) {
-                # https://docs.gitlab.com/ee/api/project_level_variables.html#update-variable
-                Invoke-GitlabApi PUT "projects/$($Project.Id)/variables/$Key" -Body $Request | New-GitlabObject 'Gitlab.Variable'
+        $Action = $IsRecreate ? "recreate existing project variable ($Key) as $($Hidden ? 'hidden' : 'not hidden')" : "set $($IsExistingVariable ? 'existing' : 'new') project variable ($Key)"
+        if ($PSCmdlet.ShouldProcess("$($Project.PathWithNamespace)", "$Action $($Request | ConvertTo-GitlabLogText)")) {
+            if ($IsRecreate) {
+                # https://docs.gitlab.com/api/project_level_variables/#delete-a-variable
+                Invoke-GitlabApi DELETE "projects/$($Project.Id)/variables/$Key" -Query $ScopeFilter | Out-Null
+                try {
+                    # https://docs.gitlab.com/api/project_level_variables/#create-a-variable
+                    Invoke-GitlabApi POST "projects/$($Project.Id)/variables" -Body $Request | New-GitlabObject 'Gitlab.Variable'
+                }
+                catch {
+                    throw "Deleted project variable '$Key' from $($Project.PathWithNamespace) to recreate it, but creating it again failed, so it no longer exists: $($_.Exception.Message)"
+                }
+            }
+            elseif ($IsExistingVariable) {
+                # https://docs.gitlab.com/api/project_level_variables/#update-a-variable
+                Invoke-GitlabApi PUT "projects/$($Project.Id)/variables/$Key" -Query $ScopeFilter -Body $Request | New-GitlabObject 'Gitlab.Variable'
             }
             else {
-                # https://docs.gitlab.com/ee/api/project_level_variables.html#create-a-variable
+                # https://docs.gitlab.com/api/project_level_variables/#create-a-variable
                 Invoke-GitlabApi POST "projects/$($Project.Id)/variables" -Body $Request | New-GitlabObject 'Gitlab.Variable'
             }
         }
     }
 }
 
-# https://docs.gitlab.com/ee/api/project_level_variables.html#list-project-variables
 function Remove-GitlabProjectVariable {
 
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact='High')]
@@ -710,13 +779,25 @@ function Remove-GitlabProjectVariable {
 
         [Parameter(Mandatory=$false)]
         [string]
+        $EnvironmentScope,
+
+        [Parameter(Mandatory=$false)]
+        [string]
         $SiteUrl
     )
 
     $Project = Get-GitlabProject $ProjectId
 
-    if ($PSCmdlet.ShouldProcess("$($Project.PathWithNamespace)", "delete variable '$Key'")) {
-        Invoke-GitlabApi DELETE "projects/$($Project.Id)/variables/$Key" | Out-Null
+    $Query = @{}
+    $Scope = ''
+    if ($EnvironmentScope) {
+        $Query['filter[environment_scope]'] = $EnvironmentScope
+        $Scope = " (environment scope '$EnvironmentScope')"
+    }
+
+    if ($PSCmdlet.ShouldProcess("$($Project.PathWithNamespace)", "delete variable '$Key'$Scope")) {
+        # https://docs.gitlab.com/api/project_level_variables/#delete-a-variable
+        Invoke-GitlabApi DELETE "projects/$($Project.Id)/variables/$Key" -Query $Query | Out-Null
     }
 }
 

@@ -296,6 +296,7 @@
 
         # Service Accounts
         'Get-GitlabServiceAccount'
+        'Get-GitlabServiceAccountPersonalAccessToken'
         'New-GitlabServiceAccount'
         'New-GitlabServiceAccountPersonalAccessToken'
         'Remove-GitlabServiceAccount'

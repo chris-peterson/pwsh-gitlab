@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Projects/Get-GitlabProjectVariable
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 10/13/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Get-GitlabProjectVariable
 ---
@@ -20,8 +20,8 @@ Retrieves CI/CD variables for a GitLab project.
 ### __AllParameterSets
 
 ```
-Get-GitlabProjectVariable [[-Key] <string>] [-ProjectId <string>] [-MaxPages <uint>] [-All]
- [-SiteUrl <string>] [<CommonParameters>]
+Get-GitlabProjectVariable [[-Key] <string>] [-ProjectId <string>] [-EnvironmentScope <string>]
+ [-MaxPages <uint>] [-All] [-SiteUrl <string>] [<CommonParameters>]
 ```
 
 ## ALIASES
@@ -56,6 +56,14 @@ Get-GitlabProjectVariable -ProjectId "mygroup/myproject" -All
 
 Retrieves all CI/CD variables from the specified project.
 
+### Example 4: Get a variable defined in several environment scopes
+
+```powershell
+Get-GitlabProjectVariable -Key "DEPLOY_TOKEN" -EnvironmentScope production
+```
+
+Retrieves the `production` variable named "DEPLOY_TOKEN", where the key also exists in other scopes.
+
 ## PARAMETERS
 
 ### -All
@@ -64,6 +72,27 @@ Retrieve all results by automatically paginating through all available pages.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -EnvironmentScope
+
+Returns only variables in this environment scope, such as `production`. With `-Key`, names the one variable with that key in this scope, for a key defined in several scopes.
+
+```yaml
+Type: System.String
 DefaultValue: ''
 SupportsWildcards: false
 Aliases: []

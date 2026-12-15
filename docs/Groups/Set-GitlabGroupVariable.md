@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Groups/Set-GitlabGroupVariable
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 02/26/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Set-GitlabGroupVariable
 ---
@@ -21,15 +21,15 @@ Creates or updates a CI/CD variable at the group level.
 
 ```
 Set-GitlabGroupVariable [-Key] <string> [-Value] <string> -GroupId <string> [-Protect <bool>]
- [-Mask <bool>] [-ExpandVariables <bool>] [-NoExpand] [-SiteUrl <string>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [-Mask <bool>] [-Hidden] [-EnvironmentScope <string>] [-Description <string>]
+ [-ExpandVariables <bool>] [-NoExpand] [-SiteUrl <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## ALIASES
 
 ## DESCRIPTION
 
-Creates a new CI/CD variable or updates an existing one at the group level. Supports options for masking the variable value, protecting it for protected branches only, and controlling variable expansion.
+Creates a new CI/CD variable or updates an existing one at the group level. Supports options for masking or hiding the variable value, protecting it for protected branches only, scoping it to an environment, and controlling variable expansion. The value is never shown in `-WhatIf`, `-Confirm`, or `-Verbose` output.
 
 ## EXAMPLES
 
@@ -57,6 +57,14 @@ Set-GitlabGroupVariable -GroupId "my-group" -Key "MY_RAW" -Value '$VAR' -NoExpan
 
 Creates a variable where the value is treated as raw text and not expanded.
 
+### Example 4: Store a token as a hidden variable for one environment
+
+```powershell
+Set-GitlabGroupVariable -GroupId "my-group" DEPLOY_TOKEN $Token -Hidden -Protect $true -EnvironmentScope production -Description 'Deploy token'
+```
+
+Creates the variable hidden, so its value can't be read back, and scoped to the `production` environment. Run again with a new token, it updates the value and the variable stays hidden.
+
 ## PARAMETERS
 
 ### -Confirm
@@ -75,6 +83,48 @@ ParameterSets:
   IsRequired: false
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -Description
+
+A description of the variable, shown in the CI/CD settings.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: true
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -EnvironmentScope
+
+The environment scope of the variable, such as `production`, `review/*`, or `*` (all environments). When a key exists in several scopes, this names the one to update; a new variable is created in this scope. Defaults to the variable that has the key, or `*` for a new variable. Environment scopes on group variables need GitLab Premium or Ultimate.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: true
   ValueFromRemainingArguments: false
 DontShow: false
 AcceptedValues: []
@@ -115,6 +165,27 @@ ParameterSets:
 - Name: (All)
   Position: Named
   IsRequired: true
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: true
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -Hidden
+
+Creates the variable hidden: masked, and never shown again after creation, so its value can't be read back in the UI or through the API. Use it for a token a pipeline runs with. GitLab sets hidden only when it creates a variable, so when `-Hidden` (or `-Hidden:$false`) differs from an existing variable, the variable is deleted and created again with the new value, keeping its protected flag, description, type, and environment scope. `-WhatIf` and `-Confirm` cover the recreation. Leave it out to update a variable in place, hidden or not. Can't be combined with `-Mask $false`.
+
+```yaml
+Type: System.Management.Automation.SwitchParameter
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: true
   ValueFromRemainingArguments: false
@@ -287,6 +358,10 @@ The GroupId can be provided via the pipeline by property name.
 ### System.Boolean
 
 The Protect, Mask, and ExpandVariables parameters can be provided via the pipeline by property name.
+
+### System.Management.Automation.SwitchParameter
+
+Hidden accepts a value from the pipeline by property name.
 
 ## OUTPUTS
 

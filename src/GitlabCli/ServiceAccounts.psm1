@@ -226,6 +226,123 @@ function Remove-GitlabServiceAccount {
     }
 }
 
+function Get-GitlabServiceAccountPersonalAccessToken {
+    [CmdletBinding()]
+    [OutputType('Gitlab.PersonalAccessToken')]
+    param(
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
+        [string]
+        $GroupId,
+
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
+        [Alias('Id')]
+        [int]
+        $ServiceAccountId,
+
+        [Parameter()]
+        [ValidateSet('active', 'inactive', 'all')]
+        [string]
+        $State,
+
+        [Parameter()]
+        [TrueOrFalse()][bool]
+        $Revoked,
+
+        [Parameter()]
+        [string]
+        $Search,
+
+        [Parameter()]
+        [GitlabDate()][string]
+        $ExpiresBefore,
+
+        [Parameter()]
+        [GitlabDate()][string]
+        $ExpiresAfter,
+
+        [Parameter()]
+        [GitlabDate()][string]
+        $CreatedBefore,
+
+        [Parameter()]
+        [GitlabDate()][string]
+        $CreatedAfter,
+
+        [Parameter()]
+        [GitlabDate()][string]
+        $LastUsedBefore,
+
+        [Parameter()]
+        [GitlabDate()][string]
+        $LastUsedAfter,
+
+        [Parameter()]
+        [ValidateSet('created_asc', 'created_desc', 'expires_asc', 'expires_desc', 'last_used_asc', 'last_used_desc', 'name_asc', 'name_desc')]
+        [string]
+        $Sort,
+
+        [Parameter()]
+        [uint]
+        $MaxPages,
+
+        [switch]
+        [Parameter()]
+        $All,
+
+        [Parameter()]
+        [string]
+        $SiteUrl
+    )
+
+    process {
+        $ResolvedGroupId = Resolve-GitlabGroupId $GroupId
+
+        $Query = @{}
+        if ($State) {
+            $Query.state = $State
+        }
+        if ($PSBoundParameters.ContainsKey('Revoked')) {
+            $Query.revoked = $Revoked.ToString().ToLower()
+        }
+        if ($Search) {
+            $Query.search = $Search
+        }
+        if ($ExpiresBefore) {
+            $Query.expires_before = $ExpiresBefore
+        }
+        if ($ExpiresAfter) {
+            $Query.expires_after = $ExpiresAfter
+        }
+        if ($CreatedBefore) {
+            $Query.created_before = $CreatedBefore
+        }
+        if ($CreatedAfter) {
+            $Query.created_after = $CreatedAfter
+        }
+        if ($LastUsedBefore) {
+            $Query.last_used_before = $LastUsedBefore
+        }
+        if ($LastUsedAfter) {
+            $Query.last_used_after = $LastUsedAfter
+        }
+        if ($Sort) {
+            $Query.sort = $Sort
+        }
+
+        $Request = @{
+            # https://docs.gitlab.com/api/service_accounts/#list-all-personal-access-tokens-for-a-group-service-account
+            HttpMethod = 'GET'
+            Path       = "groups/$ResolvedGroupId/service_accounts/$ServiceAccountId/personal_access_tokens"
+            Query      = $Query
+            MaxPages   = Resolve-GitlabMaxPages -MaxPages:$MaxPages -All:$All
+        }
+
+        Invoke-GitlabApi @Request |
+            New-GitlabObject 'Gitlab.PersonalAccessToken' |
+            Add-Member -NotePropertyName 'GroupId' -NotePropertyValue $GroupId -PassThru -Force
+    }
+}
+
 function New-GitlabServiceAccountPersonalAccessToken {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType('Gitlab.NewPersonalAccessToken')]
@@ -244,7 +361,7 @@ function New-GitlabServiceAccountPersonalAccessToken {
         $Name,
 
         [Parameter(Mandatory)]
-        [ValidateSet('api', 'read_user', 'read_api', 'read_repository', 'write_repository', 'read_registry', 'write_registry', 'create_runner', 'manage_runner', 'ai_features', 'k8s_proxy', 'self_rotate')]
+        [ValidateSet('api', 'read_user', 'read_api', 'read_repository', 'write_repository', 'read_registry', 'write_registry', 'read_virtual_registry', 'write_virtual_registry', 'create_runner', 'manage_runner', 'ai_features', 'k8s_proxy', 'self_rotate', 'admin_mode', 'read_service_ping', 'sudo')]
         [string[]]
         $Scope,
 
@@ -289,7 +406,7 @@ function Remove-GitlabServiceAccountPersonalAccessToken {
     [OutputType([void])]
     [Alias('Revoke-GitlabServiceAccountPersonalAccessToken')]
     param(
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
         [string]
         $GroupId,
 
@@ -312,21 +429,25 @@ function Remove-GitlabServiceAccountPersonalAccessToken {
         $Force
     )
 
-    # https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-shouldprocess?view=powershell-7.5#implementing--force
-    if ($Force -and -not $PSBoundParameters.ContainsKey('Confirm')) {
-        $ConfirmPreference = 'None'
+    begin {
+        # https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-shouldprocess?view=powershell-7.5#implementing--force
+        if ($Force -and -not $PSBoundParameters.ContainsKey('Confirm')) {
+            $ConfirmPreference = 'None'
+        }
     }
 
-    $GroupId = Resolve-GitlabGroupId $GroupId
+    process {
+        $ResolvedGroupId = Resolve-GitlabGroupId $GroupId
 
-    $Request = @{
-        # https://docs.gitlab.com/api/service_accounts/#revoke-a-personal-access-token-for-a-group-service-account
-        HttpMethod = 'DELETE'
-        Path       = "groups/$GroupId/service_accounts/$ServiceAccountId/personal_access_tokens/$TokenId"
-    }
+        $Request = @{
+            # https://docs.gitlab.com/api/service_accounts/#revoke-a-personal-access-token-for-a-group-service-account
+            HttpMethod = 'DELETE'
+            Path       = "groups/$ResolvedGroupId/service_accounts/$ServiceAccountId/personal_access_tokens/$TokenId"
+        }
 
-    if ($PSCmdlet.ShouldProcess("service account $ServiceAccountId", "revoke personal access token $TokenId")) {
-        Invoke-GitlabApi @Request | Out-Null
+        if ($PSCmdlet.ShouldProcess("service account $ServiceAccountId", "revoke personal access token $TokenId")) {
+            Invoke-GitlabApi @Request | Out-Null
+        }
     }
 }
 

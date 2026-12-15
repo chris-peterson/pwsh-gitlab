@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Groups/Remove-GitlabGroupVariable
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 01/02/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Remove-GitlabGroupVariable
 ---
@@ -20,8 +20,8 @@ Deletes a CI/CD variable from a group.
 ### __AllParameterSets
 
 ```
-Remove-GitlabGroupVariable [-Key] <string> -GroupId <string> [-SiteUrl <string>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+Remove-GitlabGroupVariable [-Key] <string> -GroupId <string> [-EnvironmentScope <string>]
+ [-SiteUrl <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## ALIASES
@@ -48,6 +48,14 @@ Remove-GitlabGroupVariable -GroupId "my-group" -Key "MY_VAR" -Confirm:$false
 
 Removes the variable without prompting for confirmation.
 
+### Example 3: Delete a variable from one environment scope
+
+```powershell
+Remove-GitlabGroupVariable -GroupId "my-group" -Key "DEPLOY_TOKEN" -EnvironmentScope staging
+```
+
+Deletes the `staging` variable named "DEPLOY_TOKEN" and leaves the key in other scopes.
+
 ## PARAMETERS
 
 ### -Confirm
@@ -60,6 +68,27 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases:
 - cf
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -EnvironmentScope
+
+Removes only the variable in this environment scope, such as `production`. Required when the key exists in several scopes. Environment scopes on group variables need GitLab Premium or Ultimate.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
 ParameterSets:
 - Name: (All)
   Position: Named

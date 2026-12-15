@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/ServiceAccounts/Remove-GitlabServiceAccountPersonalAccessToken
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 10/13/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Remove-GitlabServiceAccountPersonalAccessToken
 ---
@@ -102,7 +102,7 @@ ParameterSets:
   Position: 0
   IsRequired: true
   ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
+  ValueFromPipelineByPropertyName: true
   ValueFromRemainingArguments: false
 DontShow: false
 AcceptedValues: []
@@ -208,6 +208,10 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### System.Int32
 
 The service account ID and token ID, by property name.
+
+### System.String
+
+The group ID, by property name, so tokens from `Get-GitlabServiceAccountPersonalAccessToken` pipe in.
 
 ## OUTPUTS
 
