@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Projects/Set-GitlabProjectVariable
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 10/13/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Set-GitlabProjectVariable
 ---
@@ -21,15 +21,15 @@ Creates or updates a CI/CD variable for a GitLab project.
 
 ```
 Set-GitlabProjectVariable [-Key] <string> [-Value] <string> [-ProjectId <string>] [-Protect <bool>]
- [-Mask <bool>] [-ExpandVariables <bool>] [-NoExpand] [-SiteUrl <string>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [-Mask <bool>] [-Hidden] [-EnvironmentScope <string>] [-Description <string>]
+ [-ExpandVariables <bool>] [-NoExpand] [-SiteUrl <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## ALIASES
 
 ## DESCRIPTION
 
-Sets a project-level CI/CD variable. If the variable already exists, it is updated; otherwise, a new variable is created. Variables can be protected, masked, and have variable expansion enabled or disabled.
+Sets a project-level CI/CD variable. If the variable already exists, it is updated; otherwise, a new variable is created. Variables can be protected, masked, or hidden, scoped to an environment, and have variable expansion enabled or disabled.
 
 Pipe projects (for example, from `Get-GitlabProject`) to set the same variable on each of them. The value is never shown in `-WhatIf`, `-Confirm`, or `-Verbose` output.
 
@@ -66,6 +66,14 @@ Creates a variable where the value is not expanded (useful for values containing
     Set-GitlabProjectVariable DEPLOY_TOKEN $Token -Protect $true -Mask $true -NoExpand
 ```
 
+### Example 5: Store a token as a hidden variable for one environment
+
+```powershell
+Set-GitlabProjectVariable DEPLOY_TOKEN $Token -Hidden -Protect $true -EnvironmentScope production -Description 'Deploy token'
+```
+
+Creates the variable hidden, so its value can't be read back, and scoped to the `production` environment. Run again with a new token, it updates the value and the variable stays hidden.
+
 ## PARAMETERS
 
 ### -Confirm
@@ -90,6 +98,48 @@ AcceptedValues: []
 HelpMessage: ''
 ```
 
+### -Description
+
+A description of the variable, shown in the CI/CD settings.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: true
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -EnvironmentScope
+
+The environment scope of the variable, such as `production`, `review/*`, or `*` (all environments). When a key exists in several scopes, this names the one to update; a new variable is created in this scope. Defaults to the variable that has the key, or `*` for a new variable.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: true
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
 ### -ExpandVariables
 
 When true (default), GitLab will expand variable references in the value. Set to false to preserve literal values.
@@ -97,6 +147,27 @@ When true (default), GitLab will expand variable references in the value. Set to
 ```yaml
 Type: System.Boolean
 DefaultValue: $true
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: true
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -Hidden
+
+Creates the variable hidden: masked, and never shown again after creation, so its value can't be read back in the UI or through the API. Use it for a token a pipeline runs with. GitLab sets hidden only when it creates a variable, so when `-Hidden` (or `-Hidden:$false`) differs from an existing variable, the variable is deleted and created again with the new value, keeping its protected flag, description, type, and environment scope. `-WhatIf` and `-Confirm` cover the recreation. Leave it out to update a variable in place, hidden or not. Can't be combined with `-Mask $false`.
+
+```yaml
+Type: System.Management.Automation.SwitchParameter
+DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
@@ -297,6 +368,10 @@ You can pipe variable key-value pairs to this cmdlet.
 
 Protect and Mask parameters accept boolean values from the pipeline.
 
+### System.Management.Automation.SwitchParameter
+
+Hidden accepts a value from the pipeline by property name.
+
 ## OUTPUTS
 
 ### Gitlab.Variable
@@ -313,6 +388,7 @@ This cmdlet uses the GitLab Project Variables API.
 
 ## RELATED LINKS
 
-- [GitLab Project Variables API](https://docs.gitlab.com/ee/api/project_level_variables.html)
-- [Create Variable](https://docs.gitlab.com/ee/api/project_level_variables.html#create-a-variable)
-- [Update Variable](https://docs.gitlab.com/ee/api/project_level_variables.html#update-variable)
+- [GitLab Project Variables API](https://docs.gitlab.com/api/project_level_variables/)
+- [Create a variable](https://docs.gitlab.com/api/project_level_variables/#create-a-variable)
+- [Update a variable](https://docs.gitlab.com/api/project_level_variables/#update-a-variable)
+- [Hidden variables](https://docs.gitlab.com/ci/variables/#hide-a-cicd-variable)

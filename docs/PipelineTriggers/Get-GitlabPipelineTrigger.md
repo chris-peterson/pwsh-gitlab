@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/PipelineTriggers/Get-GitlabPipelineTrigger
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 10/13/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Get-GitlabPipelineTrigger
 ---
@@ -28,6 +28,7 @@ Get-GitlabPipelineTrigger [-ProjectId <string>] [-Description <string>] [-MaxPag
 
 ```
 Get-GitlabPipelineTrigger -TriggerId <int> [-ProjectId <string>] [-SiteUrl <string>]
+ [<CommonParameters>]
 ```
 
 ## ALIASES

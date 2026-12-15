@@ -36,6 +36,53 @@ BeforeAll {
   }
 }
 
+Describe "Get-GitlabServiceAccountPersonalAccessToken" {
+  BeforeEach {
+    Mock -CommandName Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $Path -like '*/personal_access_tokens' } -MockWith {
+      [PSCustomObject]@{ Id = 5; UserId = 99; Name = 'ci'; Revoked = $false }
+      [PSCustomObject]@{ Id = 6; UserId = 99; Name = 'old'; Revoked = $true }
+    }
+  }
+
+  It "Should list the account's tokens from the group endpoint, revoked and expired ones included" {
+    $Result = @(Get-GitlabServiceAccountPersonalAccessToken -GroupId 'my-group' -ServiceAccountId 99)
+    $Result.Count | Should -Be 2
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter {
+      $HttpMethod -eq 'GET' -and $Path -eq 'groups/18/service_accounts/99/personal_access_tokens' -and $Query.Count -eq 0
+    }
+  }
+
+  It "Should list the tokens of each service account from Get-GitlabServiceAccount on the pipeline" {
+    Mock -CommandName Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $Path -eq 'groups/my-group/service_accounts' } -MockWith {
+      [PSCustomObject]@{ Id = 99; Username = 'deploy-bot' }
+      [PSCustomObject]@{ Id = 100; Username = 'release-bot' }
+    }
+    Get-GitlabServiceAccount -GroupId 'my-group' | Get-GitlabServiceAccountPersonalAccessToken | Out-Null
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $Path -eq 'groups/18/service_accounts/99/personal_access_tokens' } -Times 1
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $Path -eq 'groups/18/service_accounts/100/personal_access_tokens' } -Times 1
+  }
+
+  It "Should pass the filters through" {
+    Get-GitlabServiceAccountPersonalAccessToken -GroupId 'my-group' -ServiceAccountId 99 -State active -Search 'ci' -Revoked $false -ExpiresBefore '2027-01-31' -ExpiresAfter '2027-01-01' -Sort expires_asc | Out-Null
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter {
+      $Query.state -eq 'active' -and $Query.search -eq 'ci' -and $Query.revoked -eq 'false' -and
+      $Query.expires_before -eq '2027-01-31' -and $Query.expires_after -eq '2027-01-01' -and $Query.sort -eq 'expires_asc'
+    }
+  }
+
+  It "Should reject a state GitLab doesn't take" {
+    { Get-GitlabServiceAccountPersonalAccessToken -GroupId 'my-group' -ServiceAccountId 99 -State 'expired' } | Should -Throw
+  }
+
+  It "Should return tokens that pipe into Remove-GitlabServiceAccountPersonalAccessToken" {
+    Mock -CommandName Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $HttpMethod -eq 'DELETE' } -MockWith {}
+    Get-GitlabServiceAccountPersonalAccessToken -GroupId 'my-group' -ServiceAccountId 99 |
+      Remove-GitlabServiceAccountPersonalAccessToken -Force
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $HttpMethod -eq 'DELETE' -and $Path -eq 'groups/18/service_accounts/99/personal_access_tokens/5' } -Times 1
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $HttpMethod -eq 'DELETE' -and $Path -eq 'groups/18/service_accounts/99/personal_access_tokens/6' } -Times 1
+  }
+}
+
 Describe "New-GitlabServiceAccountPersonalAccessToken" {
   BeforeEach {
     Mock -CommandName Invoke-GitlabApi -ModuleName $TestModuleName -MockWith {
@@ -71,6 +118,14 @@ Describe "New-GitlabServiceAccountPersonalAccessToken" {
     Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter {
       -not $Body.ContainsKey('expires_at') -and -not $Body.ContainsKey('description')
     }
+  }
+
+  It "Should accept every scope GitLab's token scopes page lists" {
+    $Scopes = 'api', 'read_api', 'read_repository', 'write_repository', 'read_registry', 'write_registry', 'self_rotate',
+      'read_virtual_registry', 'write_virtual_registry', 'create_runner', 'manage_runner', 'ai_features', 'k8s_proxy',
+      'admin_mode', 'read_service_ping', 'sudo', 'read_user'
+    New-GitlabServiceAccountPersonalAccessToken -GroupId 'my-group' -ServiceAccountId 99 -Name 'ci' -Scope $Scopes | Out-Null
+    Should -Invoke Invoke-GitlabApi -ModuleName $TestModuleName -ParameterFilter { $Body.scopes.Count -eq $Scopes.Count }
   }
 }
 

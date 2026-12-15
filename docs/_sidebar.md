@@ -256,6 +256,7 @@
 
 * [ServiceAccounts](ServiceAccounts/)
   * [Get-GitlabServiceAccount](ServiceAccounts/Get-GitlabServiceAccount.md)
+  * [Get-GitlabServiceAccountPersonalAccessToken](ServiceAccounts/Get-GitlabServiceAccountPersonalAccessToken.md)
   * [New-GitlabServiceAccount](ServiceAccounts/New-GitlabServiceAccount.md)
   * [New-GitlabServiceAccountPersonalAccessToken](ServiceAccounts/New-GitlabServiceAccountPersonalAccessToken.md)
   * [Remove-GitlabServiceAccount](ServiceAccounts/Remove-GitlabServiceAccount.md)

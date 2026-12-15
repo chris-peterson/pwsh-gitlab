@@ -4,7 +4,7 @@ external help file: Notes-Help.xml
 HelpUri: ''
 Locale: en-US
 Module Name: Notes
-ms.date: 09/24/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Update-GitlabIssueNote
 ---
@@ -21,7 +21,7 @@ Updates the body text of an existing note (comment) on a GitLab issue.
 
 ```
 Update-GitlabIssueNote [-Note] <string> -NoteId <string> [-ProjectId <string>] [-IssueId <string>]
- [-SiteUrl <string>] [-WhatIf] [-Confirm]
+ [-SiteUrl <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## ALIASES

@@ -35,6 +35,7 @@ Remove-GitlabServiceAccount -ServiceAccountId 123
 | Cmdlet | Description |
 |--------|-------------|
 | [Get-GitlabServiceAccount](ServiceAccounts/Get-GitlabServiceAccount.md) | Gets service accounts |
+| [Get-GitlabServiceAccountPersonalAccessToken](ServiceAccounts/Get-GitlabServiceAccountPersonalAccessToken.md) | Lists a group service account's personal access tokens |
 | [New-GitlabServiceAccount](ServiceAccounts/New-GitlabServiceAccount.md) | Creates a service account |
 | [New-GitlabServiceAccountPersonalAccessToken](ServiceAccounts/New-GitlabServiceAccountPersonalAccessToken.md) | Creates a personal access token for a group service account |
 | [Remove-GitlabServiceAccount](ServiceAccounts/Remove-GitlabServiceAccount.md) | Deletes a service account |

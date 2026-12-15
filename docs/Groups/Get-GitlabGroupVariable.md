@@ -4,7 +4,7 @@ external help file: GitlabCli-Help.xml
 HelpUri: https://chris-peterson.github.io/pwsh-gitlab/#/Groups/Get-GitlabGroupVariable
 Locale: en-US
 Module Name: GitlabCli
-ms.date: 10/13/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Get-GitlabGroupVariable
 ---
@@ -20,8 +20,8 @@ Retrieves CI/CD variables defined at the group level.
 ### __AllParameterSets
 
 ```
-Get-GitlabGroupVariable [-GroupId] <string> [[-Key] <string>] [-SiteUrl <string>] [-MaxPages <uint>]
- [-All] [<CommonParameters>]
+Get-GitlabGroupVariable [-GroupId] <string> [[-Key] <string>] [-EnvironmentScope <string>]
+ [-SiteUrl <string>] [-MaxPages <uint>] [-All] [<CommonParameters>]
 ```
 
 ## ALIASES
@@ -48,6 +48,14 @@ Get-GitlabGroupVariable -GroupId "my-group" -Key "MY_SECRET"
 
 Retrieves the variable named "MY_SECRET" from "my-group".
 
+### Example 3: Get a variable defined in several environment scopes
+
+```powershell
+Get-GitlabGroupVariable -GroupId "my-group" -Key "DEPLOY_TOKEN" -EnvironmentScope production
+```
+
+Retrieves the `production` variable named "DEPLOY_TOKEN", where the key also exists in other scopes.
+
 ## PARAMETERS
 
 ### -All
@@ -56,6 +64,27 @@ Retrieve all results by automatically paginating through all available pages.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -EnvironmentScope
+
+Returns only variables in this environment scope, such as `production`. With `-Key`, names the one variable with that key in this scope, for a key defined in several scopes. Environment scopes on group variables need GitLab Premium or Ultimate.
+
+```yaml
+Type: System.String
 DefaultValue: ''
 SupportsWildcards: false
 Aliases: []

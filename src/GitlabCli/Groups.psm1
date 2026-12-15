@@ -220,6 +220,10 @@ function Get-GitlabGroupVariable {
 
         [Parameter()]
         [string]
+        $EnvironmentScope,
+
+        [Parameter()]
+        [string]
         $SiteUrl,
 
         [Parameter()]
@@ -236,20 +240,27 @@ function Get-GitlabGroupVariable {
     $GroupId = $GroupId | ConvertTo-UrlEncoded
 
     if ($Key) {
+        $Query = @{}
+        if ($EnvironmentScope) {
+            $Query['filter[environment_scope]'] = $EnvironmentScope
+        }
         try {
-            # https://docs.gitlab.com/ee/api/group_level_variables.html#show-variable-details
-            Invoke-GitlabApi GET "groups/$GroupId/variables/$Key" | New-GitlabObject 'Gitlab.Variable'
+            # https://docs.gitlab.com/api/group_level_variables/#retrieve-details-of-a-group-variable
+            Invoke-GitlabApi GET "groups/$GroupId/variables/$Key" -Query $Query | New-GitlabObject 'Gitlab.Variable'
         }
         catch {
             if (-not (Test-GitlabNotFound $_)) {
                 throw
             }
-            Write-Error -Message "Variable '$Key' not found in group $GroupId" -Category ObjectNotFound -TargetObject $Key
+            $Scope = $EnvironmentScope ? " (environment scope '$EnvironmentScope')" : ''
+            Write-Error -Message "Variable '$Key'$Scope not found in group $GroupId" -Category ObjectNotFound -TargetObject $Key
         }
     }
     else {
-        # https://docs.gitlab.com/ee/api/group_level_variables.html#list-group-variables
-        Invoke-GitlabApi GET "groups/$GroupId/variables" -MaxPages $MaxPages | New-GitlabObject 'Gitlab.Variable'
+        # https://docs.gitlab.com/api/group_level_variables/#list-all-group-variables
+        Invoke-GitlabApi GET "groups/$GroupId/variables" -MaxPages $MaxPages |
+            New-GitlabObject 'Gitlab.Variable' |
+            Where-Object { -not $EnvironmentScope -or $_.EnvironmentScope -eq $EnvironmentScope }
     }
 }
 
@@ -278,6 +289,18 @@ function Set-GitlabGroupVariable {
         [Parameter(ValueFromPipelineByPropertyName)]
         $Mask,
 
+        [switch]
+        [Parameter(ValueFromPipelineByPropertyName)]
+        $Hidden,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string]
+        $EnvironmentScope,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string]
+        $Description,
+
         [TrueOrFalse()][bool]
         [Parameter(ValueFromPipelineByPropertyName)]
         $ExpandVariables = $true,
@@ -290,6 +313,10 @@ function Set-GitlabGroupVariable {
         [string]
         $SiteUrl
     )
+
+    if ($Hidden -and $PSBoundParameters.ContainsKey('Mask') -and -not $Mask) {
+        throw "Group variable '$Key' can't be hidden without being masked"
+    }
 
     if ($NoExpand) {
         $ExpandVariables = $false
@@ -307,24 +334,68 @@ function Set-GitlabGroupVariable {
     if ($PSBoundParameters.ContainsKey('Mask')) {
         $Request.masked = $Mask
     }
+    if ($PSBoundParameters.ContainsKey('Description')) {
+        $Request.description = $Description
+    }
+    $ScopeFilter = @{}
+    if ($EnvironmentScope) {
+        $ScopeFilter['filter[environment_scope]'] = $EnvironmentScope
+    }
 
-    $ExistingVariable = Get-GitlabGroupVariable $GroupId $Key -ErrorAction SilentlyContinue
+    $ExistingVariable = Get-GitlabGroupVariable $GroupId $Key -EnvironmentScope $EnvironmentScope -ErrorAction SilentlyContinue
     $IsExistingVariable = [bool]$ExistingVariable
     if ($IsExistingVariable -and $ExistingVariable.Masked -and -not $PSBoundParameters.ContainsKey('Mask')) {
         # preserve the variable's masked flag on update
         $Request.masked = $true
     }
 
+    # GitLab sets hidden only when it creates a variable, so changing it means recreating the variable
+    $IsRecreate = $IsExistingVariable -and $PSBoundParameters.ContainsKey('Hidden') -and [bool]$ExistingVariable.Hidden -ne [bool]$Hidden
+    if ($IsRecreate) {
+        # keep what the caller didn't set
+        if (-not $Request.ContainsKey('protected')) {
+            $Request.protected = [bool]$ExistingVariable.Protected
+        }
+        if (-not $Request.ContainsKey('description') -and $ExistingVariable.Description) {
+            $Request.description = $ExistingVariable.Description
+        }
+        if ($ExistingVariable.VariableType) {
+            $Request.variable_type = $ExistingVariable.VariableType
+        }
+    }
+    if (-not $IsExistingVariable -or $IsRecreate) {
+        if ($Hidden) {
+            $Request.masked_and_hidden = $true
+            $Request.masked = $true
+        }
+        $Scope = $EnvironmentScope ? $EnvironmentScope : $ExistingVariable.EnvironmentScope
+        if ($Scope) {
+            $Request.environment_scope = $Scope
+        }
+    }
+
     # the update path carries the key too, so redaction can see it
     $Request.key = $Key
 
-    if ($PSCmdlet.ShouldProcess("group $GroupId", "set $($IsExistingVariable ? 'existing' : 'new') variable $Key $($Request | ConvertTo-GitlabLogText)")) {
-        if ($IsExistingVariable) {
-            # https://docs.gitlab.com/ee/api/group_level_variables.html#update-variable
-            Invoke-GitlabApi PUT "groups/$GroupId/variables/$Key" -Body $Request | New-GitlabObject 'Gitlab.Variable'
+    $Action = $IsRecreate ? "recreate existing variable $Key as $($Hidden ? 'hidden' : 'not hidden')" : "set $($IsExistingVariable ? 'existing' : 'new') variable $Key"
+    if ($PSCmdlet.ShouldProcess("group $GroupId", "$Action $($Request | ConvertTo-GitlabLogText)")) {
+        if ($IsRecreate) {
+            # https://docs.gitlab.com/api/group_level_variables/#delete-a-group-variable
+            Invoke-GitlabApi DELETE "groups/$GroupId/variables/$Key" -Query $ScopeFilter | Out-Null
+            try {
+                # https://docs.gitlab.com/api/group_level_variables/#create-a-group-variable
+                Invoke-GitlabApi POST "groups/$GroupId/variables" -Body $Request | New-GitlabObject 'Gitlab.Variable'
+            }
+            catch {
+                throw "Deleted variable '$Key' from group $GroupId to recreate it, but creating it again failed, so it no longer exists: $($_.Exception.Message)"
+            }
+        }
+        elseif ($IsExistingVariable) {
+            # https://docs.gitlab.com/api/group_level_variables/#update-a-group-variable
+            Invoke-GitlabApi PUT "groups/$GroupId/variables/$Key" -Query $ScopeFilter -Body $Request | New-GitlabObject 'Gitlab.Variable'
         }
         else {
-            # https://docs.gitlab.com/ee/api/group_level_variables.html#create-variable
+            # https://docs.gitlab.com/api/group_level_variables/#create-a-group-variable
             Invoke-GitlabApi POST "groups/$GroupId/variables" -Body $Request | New-GitlabObject 'Gitlab.Variable'
         }
     }
@@ -345,17 +416,29 @@ function Remove-GitlabGroupVariable {
 
         [Parameter()]
         [string]
+        $EnvironmentScope,
+
+        [Parameter()]
+        [string]
         $SiteUrl
     )
 
     $GroupId = Resolve-GitlabGroupId $GroupId
 
-    if ($PSCmdlet.ShouldProcess("group $GroupId", "remove variable $Key")) {
-        # https://docs.gitlab.com/ee/api/group_level_variables.html#remove-variable
-        Invoke-GitlabApi DELETE "groups/$GroupId/variables/$Key" | Out-Null
-        Write-Host "Removed $Key from group $GroupId"
+    $Query = @{}
+    $Scope = ''
+    if ($EnvironmentScope) {
+        $Query['filter[environment_scope]'] = $EnvironmentScope
+        $Scope = " (environment scope '$EnvironmentScope')"
+    }
+
+    if ($PSCmdlet.ShouldProcess("group $GroupId", "remove variable $Key$Scope")) {
+        # https://docs.gitlab.com/api/group_level_variables/#delete-a-group-variable
+        Invoke-GitlabApi DELETE "groups/$GroupId/variables/$Key" -Query $Query | Out-Null
+        Write-Host "Removed $Key$Scope from group $GroupId"
     }
 }
+
 
 # https://docs.gitlab.com/ee/api/groups.html#update-group
 function Update-GitlabGroup {

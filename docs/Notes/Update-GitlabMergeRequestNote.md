@@ -4,7 +4,7 @@ external help file: Notes-Help.xml
 HelpUri: ''
 Locale: en-US
 Module Name: Notes
-ms.date: 09/24/2026
+ms.date: 12/14/2026
 PlatyPS schema version: 2024-05-01
 title: Update-GitlabMergeRequestNote
 ---
@@ -21,7 +21,7 @@ Updates the body text of an existing note (comment) on a GitLab merge request.
 
 ```
 Update-GitlabMergeRequestNote [-Note] <string> -NoteId <string> [-ProjectId <string>]
- [-MergeRequestId <string>] [-SiteUrl <string>] [-WhatIf] [-Confirm]
+ [-MergeRequestId <string>] [-SiteUrl <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## ALIASES
